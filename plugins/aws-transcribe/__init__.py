@@ -4,17 +4,19 @@ import json
 import os
 import time
 import uuid
+import logging
+import boto3
 from typing import Any, Dict
 from urllib.request import urlopen
-import logging
-logger = logging.getLogger(__name__)
-
-import boto3
 
 from agent.transcription_provider import TranscriptionProvider
 
+logger = logging.getLogger(__name__)
+
+
 class AWSTranscribeError(Exception):
     pass
+
 
 class AWSTranscribeProvider(TranscriptionProvider):
     @property
@@ -68,18 +70,21 @@ class AWSTranscribeProvider(TranscriptionProvider):
         """
         job_name = f"hermes-{uuid.uuid4()}"
         client = boto3.client("transcribe")
+        
         if language == "auto":
             client.start_transcription_job(
                 TranscriptionJobName=job_name,
                 Media={"MediaFileUri": s3_uri},
                 IdentifyLanguage=True
             )
+        
         else:
             client.start_transcription_job(
                 TranscriptionJobName=job_name,
                 Media={"MediaFileUri": s3_uri},
                 LanguageCode=language
             )
+        
         return job_name
 
 
@@ -89,14 +94,18 @@ class AWSTranscribeProvider(TranscriptionProvider):
         """
         client = boto3.client("transcribe")
         deadline = time.monotonic() + timeout
+
         while True:
             response = client.get_transcription_job(TranscriptionJobName=job_name)
             job = response["TranscriptionJob"]
             status = job["TranscriptionJobStatus"]
+        
             if status == "COMPLETED":
                 return job
+        
             if status == "FAILED":
                 raise AWSTranscribeError(f"Transcription job failed: {job.get('FailureReason', 'No failure reason was returned by AWS.')}")
+        
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise AWSTranscribeError(f"Timed out waiting for transcription job {job_name} after {timeout:.1f} seconds.")
@@ -121,6 +130,7 @@ class AWSTranscribeProvider(TranscriptionProvider):
             client.delete_object(Bucket=os.environ.get("AWS_TRANSCRIBE_BUCKET"), Key=s3_uri.split("/", 3)[-1])
         except Exception as exc:
             logger.warning(f"Failed to clean up S3 file \"{s3_uri}\": {exc}")
+        
         try:
             client = boto3.client("transcribe")
             client.delete_transcription_job(TranscriptionJobName=job_name)
@@ -135,11 +145,13 @@ class AWSTranscribeProvider(TranscriptionProvider):
             job = self._wait_for_job(job_name)
             text = self._get_transcript(job)
             self._try_cleanup(s3_uri, job_name)
+
             return {
                 "success": True,
                 "transcript": text,
                 "provider": "aws-transcribe",
             }
+
         except Exception as exc:
             logger.error(f"{exc}")
             return {
