@@ -5,6 +5,11 @@ This plugin provides Speech-To-Text (STT) functionality for Hermes Agent.
 It allows you to send a voice message and get it transcribed via Amazon
 Transcribe.
 
+If you want to know more how this was built, check out my blog on:
+
+- [dev.to](https://dev.to/aws-builders/amazon-transcribe-with-hermes-agent-custom-stt-plugin-3m77)
+- [pabis.eu](https://pabis.eu/blog/2026-07-10-Hermes-STT-Plugin-Amazon-AWS-Transcribe.html)
+
 Authentication
 --------
 
