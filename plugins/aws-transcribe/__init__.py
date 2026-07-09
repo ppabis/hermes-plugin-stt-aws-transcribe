@@ -88,7 +88,7 @@ class AWSTranscribeProvider(TranscriptionProvider):
         return job_name
 
 
-    def _wait_for_job(self, job_name: str, timeout: float = 30.0, poll_interval: float = 5.0) -> str | None:
+    def _wait_for_job(self, job_name: str, timeout: float = 60.0, poll_interval: float = 5.0) -> str | None:
         """
         Wait for a transcription job to complete and return the transcript.
         """
